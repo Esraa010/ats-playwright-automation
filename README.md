@@ -1,6 +1,6 @@
 # ATS Playwright Automation
 
-![Tests](https://github.com/YOUR_USERNAME/ats-playwright-automation/actions/workflows/tests.yml/badge.svg)
+![Tests](https://github.com/Esraa010/ats-playwright-automation/actions/workflows/tests.yml/badge.svg)
 
 UI and API tests for a small demo Applicant Tracking System (ATS), written with Playwright and TypeScript. The demo app is included, so the tests need no external site or real account.
 
