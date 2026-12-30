@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Jobs | Demo ATS</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><strong>Demo ATS</strong><a href="/jobs">Jobs</a><a href="/candidates">Candidates</a><button id="logout">Sign out</button></header><main>
+<h1>Jobs</h1>
+<form novalidate>
+  <label>Job title <input name="title"></label>
+  <label>Department <input name="department"></label>
+  <button>Create job</button>
+</form>
+<p role="alert"></p>
+<label>Search jobs <input id="search" type="search"></label>
+<table><thead><tr><th>Title</th><th>Department</th></tr></thead><tbody></tbody></table>
+<p id="empty" hidden>No jobs found</p>
+</main>
+<script>
+document.querySelector('#logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; });
+let jobs = [];
+const search = document.querySelector('#search');
+function render() {
+  const shown = jobs.filter((j) => j.title.toLowerCase().includes(search.value.trim().toLowerCase()));
+  document.querySelector('tbody').replaceChildren(...shown.map((j) => {
+    const row = document.createElement('tr');
+    for (const value of [j.title, j.department]) row.insertCell().textContent = value;
+    return row;
+  }));
+  document.querySelector('#empty').hidden = shown.length > 0;
+}
+async function load() { jobs = await (await fetch('/api/jobs')).json(); render(); }
+search.addEventListener('input', render);
+document.querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const res = await fetch('/api/jobs', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+  document.querySelector('[role=alert]').textContent = res.ok ? '' : (await res.json()).error;
+  if (res.ok) { form.reset(); await load(); }
+});
+load();
+</script></body></html>

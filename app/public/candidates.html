@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Candidates | Demo ATS</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><strong>Demo ATS</strong><a href="/jobs">Jobs</a><a href="/candidates">Candidates</a><button id="logout">Sign out</button></header><main>
+<h1>Candidates</h1>
+<form novalidate>
+  <label>Full name <input name="name"></label>
+  <label>Email <input name="email" type="email"></label>
+  <label>Job <select name="jobId"><option value="">Select a job</option></select></label>
+  <button>Add candidate</button>
+</form>
+<p role="alert"></p>
+<table><thead><tr><th>Name</th><th>Job</th><th>Stage</th><th>Actions</th></tr></thead><tbody></tbody></table>
+</main>
+<script>
+document.querySelector('#logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; });
+let jobs = [];
+const alertBox = document.querySelector('[role=alert]');
+async function call(url, method, body) {
+  const res = await fetch(url, { method, body: JSON.stringify(body) });
+  alertBox.textContent = res.ok ? '' : (await res.json()).error;
+  if (res.ok) await load();
+  return res.ok;
+}
+async function load() {
+  const list = await (await fetch('/api/candidates')).json();
+  document.querySelector('tbody').replaceChildren(...list.map((c) => {
+    const row = document.createElement('tr');
+    for (const value of [c.name, jobs.find((j) => j.id === c.jobId)?.title, c.stage]) row.insertCell().textContent = value;
+    const actions = row.insertCell();
+    for (const stage of c.nextStages) {
+      const button = document.createElement('button');
+      button.textContent = 'Move to ' + stage;
+      button.addEventListener('click', () => call('/api/candidates/' + c.id, 'PATCH', { stage }));
+      actions.append(button, ' ');
+    }
+    return row;
+  }));
+}
+document.querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  if (await call('/api/candidates', 'POST', Object.fromEntries(new FormData(form)))) form.reset();
+});
+(async () => {
+  jobs = await (await fetch('/api/jobs')).json();
+  for (const j of jobs) document.querySelector('select').add(new Option(j.title, j.id));
+  await load();
+})();
+</script></body></html>
